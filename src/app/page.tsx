@@ -32,10 +32,7 @@ export default function HomePage() {
     <main className="min-h-screen overflow-hidden bg-[#fbfaff] text-slate-950">
       <header className="relative z-10 border-b border-violet-100/80 bg-white/80">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-4 sm:px-8">
-          <Link href="/" className="flex items-center gap-2.5" aria-label="hoctot - Trang chủ">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-700 text-lg font-black text-white">
-              M
-            </span>
+          <Link href="/" className="flex items-center" aria-label="hoctot - Trang chủ">
             <span className="text-lg font-extrabold tracking-tight">
               hoctot
             </span>
