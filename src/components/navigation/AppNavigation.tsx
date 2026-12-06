@@ -87,7 +87,7 @@ export default function AppNavigation() {
           href={role === "admin" || role === "super_admin" ? "/dashboard" : role === "teacher" ? "/teacher/dashboard" : "/student-dashboard"}
           className="text-lg font-bold text-violet-800"
         >
-          StudyPlan
+          hoctot
         </Link>
 
         <nav
