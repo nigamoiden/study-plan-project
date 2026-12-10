@@ -1,10 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { useAuth } from "@/components/auth/AuthProvider";
+import SubjectPreferencesForm from "@/features/learning-content/components/SubjectPreferencesForm";
+import { getFocusSubjects } from "@/features/learning-content/services/lesson.service";
+import type { Lesson } from "@/features/learning-content/types/content.types";
 
 const roleDetails = {
   student: {
@@ -36,10 +39,33 @@ const roleDetails = {
 export default function ProfilePage() {
   const { user, profile, loading } = useAuth();
   const router = useRouter();
+  const [focusSubjects, setFocusSubjects] = useState<Lesson["subject"][] | null>(null);
+  const [subjectsError, setSubjectsError] = useState("");
 
   useEffect(() => {
     if (!loading && !user) router.replace("/login");
   }, [loading, router, user]);
+
+  useEffect(() => {
+    if (profile?.role !== "student") return;
+    let active = true;
+
+    getFocusSubjects()
+      .then((subjects) => {
+        if (active) setFocusSubjects(subjects);
+      })
+      .catch((cause: unknown) => {
+        if (active) {
+          setSubjectsError(
+            cause instanceof Error ? cause.message : "Không thể tải môn tập trung."
+          );
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [profile?.role]);
 
   if (loading || !user || !profile) {
     return (
@@ -84,6 +110,34 @@ export default function ProfilePage() {
           </Link>
         </div>
       </section>
+
+      {profile.role === "student" && (
+        <section className="mt-6">
+          <h2 className="mb-3 text-xl font-bold text-slate-900">
+            Môn học cần tập trung
+          </h2>
+          <p className="mb-4 text-sm text-slate-600">
+            Chỉ nội dung thuộc các môn đã chọn sẽ xuất hiện trong khu vực học tập.
+            Bạn có thể thay đổi lựa chọn bất cứ lúc nào.
+          </p>
+          {subjectsError && (
+            <p role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">
+              {subjectsError}
+            </p>
+          )}
+          {focusSubjects === null && !subjectsError && (
+            <p role="status" className="text-sm text-slate-600">
+              Đang tải môn tập trung...
+            </p>
+          )}
+          {focusSubjects !== null && (
+            <SubjectPreferencesForm
+              focusSubjects={focusSubjects}
+              onSaved={() => setSubjectsError("")}
+            />
+          )}
+        </section>
+      )}
     </main>
   );
 }

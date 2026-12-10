@@ -57,6 +57,19 @@ export async function saveFocusSubjects(focusSubjects: Lesson["subject"][]): Pro
   }
 }
 
+export async function getFocusSubjects(): Promise<Lesson["subject"][]> {
+  const response = await fetch("/api/lessons/preferences", {
+    credentials: "same-origin",
+  });
+  if (!response.ok) {
+    throw new Error(await getErrorMessage(response, "Không thể tải môn tập trung."));
+  }
+  const result = (await response.json()) as {
+    focusSubjects: Lesson["subject"][];
+  };
+  return result.focusSubjects;
+}
+
 export async function deleteLesson(lessonId: string): Promise<void> {
   const response = await fetch(`/api/lessons/${encodeURIComponent(lessonId)}`, {
     method: "DELETE",

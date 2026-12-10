@@ -16,7 +16,7 @@ const submitSchema = z.object({
   }).strict()).min(1).max(100),
 }).strict();
 
-export async function POST(request: NextRequest, context: { params: Promise<{ lessonId: string }> }) {
+async function submitLesson(request: NextRequest, context: { params: Promise<{ lessonId: string }> }) {
   const origin = request.headers.get("origin");
   if (!origin || origin !== request.nextUrl.origin) {
     return NextResponse.json({ error: "Origin không hợp lệ." }, { status: 403 });
@@ -110,13 +110,19 @@ export async function POST(request: NextRequest, context: { params: Promise<{ le
 
   for (const exercise of exercises) {
     const answer = answerMap.get(exercise.id) ?? "";
+    const correctAnswer = typeof exercise.correctAnswer === "string"
+      ? exercise.correctAnswer
+      : "";
+    const explanation = typeof exercise.explanation === "string"
+      ? exercise.explanation
+      : "";
     let score = 0;
     let feedback = "";
 
     if (exercise.type === "multiple_choice") {
-      const correctIndex = Number(exercise.correctAnswer);
+      const correctIndex = Number(correctAnswer);
       score = answer === String(correctIndex) ? 100 : 0;
-      feedback = score === 100 ? "Chính xác." : `Đáp án đúng: ${exercise.options?.[correctIndex] ?? exercise.correctAnswer}`;
+      feedback = score === 100 ? "Chính xác." : `Đáp án đúng: ${exercise.options?.[correctIndex] ?? correctAnswer}`;
     } else if (exercise.type === "true_false") {
       if (exercise.statements?.length === 4) {
         let submittedAnswers: unknown;
@@ -157,14 +163,14 @@ export async function POST(request: NextRequest, context: { params: Promise<{ le
           })
           .join(" ");
       } else {
-        score = answer === exercise.correctAnswer ? 100 : 0;
-        feedback = score === 100 ? "Chính xác." : `Đáp án đúng: ${exercise.correctAnswer === "true" ? "Đúng" : "Sai"}`;
+        score = answer === correctAnswer ? 100 : 0;
+        feedback = score === 100 ? "Chính xác." : `Đáp án đúng: ${correctAnswer === "true" ? "Đúng" : "Sai"}`;
       }
     } else if (exercise.type === "short_answer") {
       const normalizedAnswer = answer.normalize("NFC").trim().toLocaleLowerCase("vi-VN");
-      const normalizedCorrect = exercise.correctAnswer.normalize("NFC").trim().toLocaleLowerCase("vi-VN");
+      const normalizedCorrect = correctAnswer.normalize("NFC").trim().toLocaleLowerCase("vi-VN");
       score = normalizedAnswer.length > 0 && normalizedAnswer === normalizedCorrect ? 100 : 0;
-      feedback = score === 100 ? "Câu trả lời chính xác." : `Đáp án mẫu: ${exercise.correctAnswer}`;
+      feedback = score === 100 ? "Câu trả lời chính xác." : `Đáp án mẫu: ${correctAnswer}`;
     } else {
       hasEssay = true;
       const aiResult = await gradeWithAI({
@@ -172,8 +178,8 @@ export async function POST(request: NextRequest, context: { params: Promise<{ le
         answer,
         rubric: [
           `Kiến thức bài học: ${theory}`,
-          `Đáp án/ý chính mẫu: ${exercise.correctAnswer}`,
-          `Giải thích: ${exercise.explanation}`,
+          `Đáp án/ý chính mẫu: ${correctAnswer}`,
+          `Giải thích: ${explanation}`,
         ],
         maxScore: 100,
       });
@@ -188,7 +194,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ le
       answer,
       score,
       feedback,
-      explanation: exercise.explanation,
+      explanation,
       correctAnswer:
         exercise.type === "essay"
           ? null
@@ -201,7 +207,7 @@ export async function POST(request: NextRequest, context: { params: Promise<{ le
                     }`
                 )
                 .join(" · ")
-            : exercise.correctAnswer,
+            : correctAnswer,
     });
   }
 
@@ -279,4 +285,19 @@ export async function POST(request: NextRequest, context: { params: Promise<{ le
       details: studentDetails,
     },
   });
+}
+
+export async function POST(
+  request: NextRequest,
+  context: { params: Promise<{ lessonId: string }> }
+) {
+  try {
+    return await submitLesson(request, context);
+  } catch (error) {
+    console.error("Submit lesson error:", error);
+    return NextResponse.json(
+      { error: "Không thể lưu bài nộp. Vui lòng thử lại." },
+      { status: 500 }
+    );
+  }
 }

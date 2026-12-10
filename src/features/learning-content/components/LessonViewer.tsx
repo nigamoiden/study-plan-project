@@ -33,10 +33,12 @@ function getTrueFalseAnswers(answer: string | undefined): Array<boolean | null> 
 }
 
 function ExerciseList({
+  lessonId,
   exercises,
   answerVisible,
   previewOnly,
 }: {
+  lessonId: string;
   exercises: LessonExercise[];
   answerVisible: boolean;
   previewOnly: boolean;
@@ -71,17 +73,20 @@ function ExerciseList({
     setSubmitting(true);
     setSubmitError("");
     try {
-      const response = await fetch(`${window.location.pathname}/submit`, {
-        method: "POST",
-        credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          answers: exercises.map((exercise) => ({
-            exerciseId: exercise.id,
-            answer: answers[exercise.id] ?? "",
-          })),
-        }),
-      });
+      const response = await fetch(
+        `/api/lessons/${encodeURIComponent(lessonId)}/submit`,
+        {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            answers: exercises.map((exercise) => ({
+              exerciseId: exercise.id,
+              answer: answers[exercise.id] ?? "",
+            })),
+          }),
+        }
+      );
       const responseText = await response.text();
       let data: {
         result?: typeof submitResult;
@@ -548,6 +553,7 @@ export default function LessonViewer({
       </div>
 
       <ExerciseList
+        lessonId={lessonId}
         exercises={lesson.exercises}
         answerVisible={lesson.answerVisible !== false}
         previewOnly={previewOnly}
